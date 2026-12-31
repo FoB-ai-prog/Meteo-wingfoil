@@ -51,9 +51,7 @@ const load=(k,d)=>{try{return JSON.parse(localStorage.getItem('wf-'+k))??d}catch
 const DIR=['N','NE','E','SE','S','SO','O','NO'],dir=d=>DIR[Math.round(d/45)%8];
 // sea = direction vers laquelle la plage regarde (degrés), null = lac ou inconnu
 const HOME=[{name:'Pointe Rouge, Marseille',lat:43.245,lon:5.37,sea:270},{name:'La Ciotat',lat:43.18,lon:5.615,sea:135}];
-let spots=load('spots',[...HOME,
-{name:"L'Almanarre, Hyères",lat:43.05,lon:6.13,sea:270},{name:'La Franqui, Leucate',lat:42.94,lon:3.04,sea:90},{name:'Lacanau-Océan',lat:45,lon:-1.21,sea:270},
-{name:'Penthièvre, Quiberon',lat:47.55,lon:-3.14,sea:270},{name:'Le Sillon, Saint-Malo',lat:48.66,lon:-2,sea:315},{name:'Wissant',lat:50.89,lon:1.66,sea:315}]);
+let spots=load('spots',[...HOME]);
 let cur=Math.min(load('cur',0),spots.length-1);
 if(load('v',1)<2){ // reprise des réglages enregistrés avec les anciennes valeurs par défaut
   const old=load('cfg',null),miss=HOME.filter(h=>!spots.some(s=>s.name===h.name));
@@ -62,6 +60,10 @@ if(load('v',1)<2){ // reprise des réglages enregistrés avec les anciennes vale
   save('v',2);
 }
 if(load('v',1)<3){const old=load('cfg',null);if(old){if(old.min===12)delete old.min;save('cfg',old)}save('v',3)}
+if(load('v',1)<4){ // retire les six spots d'exemple des listes déjà enregistrées
+  const ex=["L'Almanarre, Hyères",'La Franqui, Leucate','Lacanau-Océan','Penthièvre, Quiberon','Le Sillon, Saint-Malo','Wissant'],was=spots[cur];
+  spots=spots.filter(s=>!ex.includes(s.name));if(!spots.length)spots=[...HOME];cur=Math.max(0,spots.indexOf(was));save('spots',spots);save('cur',cur);save('v',4);
+}
 const cfg={min:15,max:28,gust:35,wave:1.5,dur:2,kg:65,quiver:'2.5, 4, 5',...load('cfg',{})};
 let data=null,days=[],sel=0,req=0;
 const FIELDS=[['min','Vent minimum (nœuds)',5,40],['max','Vent maximum (nœuds)',8,60],['gust','Rafales maximum (nœuds)',10,80],['wave','Vagues maximum (m)',0,10,.1],['dur','Durée minimum (heures)',1,8],['kg','Votre poids (kg)',25,150]];
