@@ -61,7 +61,8 @@ if(load('v',1)<2){ // reprise des réglages enregistrés avec les anciennes vale
   if(old){if(old.kg===75)delete old.kg;if(old.quiver==='3, 4, 5, 6')delete old.quiver;save('cfg',old)}
   save('v',2);
 }
-const cfg={min:12,max:28,gust:35,wave:1.5,dur:2,kg:65,quiver:'2.5, 4, 5',...load('cfg',{})};
+if(load('v',1)<3){const old=load('cfg',null);if(old){if(old.min===12)delete old.min;save('cfg',old)}save('v',3)}
+const cfg={min:15,max:28,gust:35,wave:1.5,dur:2,kg:65,quiver:'2.5, 4, 5',...load('cfg',{})};
 let data=null,days=[],sel=0,req=0;
 const FIELDS=[['min','Vent minimum (nœuds)',5,40],['max','Vent maximum (nœuds)',8,60],['gust','Rafales maximum (nœuds)',10,80],['wave','Vagues maximum (m)',0,10,.1],['dur','Durée minimum (heures)',1,8],['kg','Votre poids (kg)',25,150]];
 
@@ -96,7 +97,7 @@ function compute(){
       hs.push(Object.assign(o,rate(o)))});
     const good=run(hs,2),win=good||run(hs,1),d=new Date(date+'T12:00:00');
     const left=hs.filter(h=>!h.past);
-    return{date,hs,win,v:good?2:win?1:0,name:cap(d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})).replace(' 1 ',' 1er '),why:win?top(win):left.length?top(left)||'créneau trop court':'journée terminée'};
+    return{date,hs,win,v:good?2:win?1:0,name:cap(d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})).replace(' 1 ',' 1er '),why:win?top(win):left.length?top(left.some(h=>!h.r)?left.filter(h=>!h.r):left)||'créneau trop court':'journée terminée'};
   }).filter(d=>d.date>=now.slice(0,10));
 }
 const say=d=>d.v===2?`${span(d.win)}, aile ${fr(wing(avg(d.win,'w')))} m²`:d.v===1?`${span(d.win)}, limite : ${d.why}`:`Non : ${d.why}`;
