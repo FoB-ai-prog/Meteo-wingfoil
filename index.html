@@ -50,11 +50,18 @@ const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem('wf-'+k))??d}catch{return d}},save=(k,v)=>{try{localStorage.setItem('wf-'+k,JSON.stringify(v))}catch{}};
 const DIR=['N','NE','E','SE','S','SO','O','NO'],dir=d=>DIR[Math.round(d/45)%8];
 // sea = direction vers laquelle la plage regarde (degrés), null = lac ou inconnu
-let spots=load('spots',[
+const HOME=[{name:'Pointe Rouge, Marseille',lat:43.245,lon:5.37,sea:270},{name:'La Ciotat',lat:43.18,lon:5.615,sea:135}];
+let spots=load('spots',[...HOME,
 {name:"L'Almanarre, Hyères",lat:43.05,lon:6.13,sea:270},{name:'La Franqui, Leucate',lat:42.94,lon:3.04,sea:90},{name:'Lacanau-Océan',lat:45,lon:-1.21,sea:270},
 {name:'Penthièvre, Quiberon',lat:47.55,lon:-3.14,sea:270},{name:'Le Sillon, Saint-Malo',lat:48.66,lon:-2,sea:315},{name:'Wissant',lat:50.89,lon:1.66,sea:315}]);
 let cur=Math.min(load('cur',0),spots.length-1);
-const cfg={min:12,max:28,gust:35,wave:1.5,dur:2,kg:75,quiver:'3, 4, 5, 6',...load('cfg',{})};
+if(load('v',1)<2){ // reprise des réglages enregistrés avec les anciennes valeurs par défaut
+  const old=load('cfg',null),miss=HOME.filter(h=>!spots.some(s=>s.name===h.name));
+  if(miss.length){spots.unshift(...miss);cur=0;save('spots',spots);save('cur',0)}
+  if(old){if(old.kg===75)delete old.kg;if(old.quiver==='3, 4, 5, 6')delete old.quiver;save('cfg',old)}
+  save('v',2);
+}
+const cfg={min:12,max:28,gust:35,wave:1.5,dur:2,kg:65,quiver:'2.5, 4, 5',...load('cfg',{})};
 let data=null,days=[],sel=0,req=0;
 const FIELDS=[['min','Vent minimum (nœuds)',5,40],['max','Vent maximum (nœuds)',8,60],['gust','Rafales maximum (nœuds)',10,80],['wave','Vagues maximum (m)',0,10,.1],['dur','Durée minimum (heures)',1,8],['kg','Votre poids (kg)',25,150]];
 
@@ -72,8 +79,8 @@ const rate=h=>{ // verdict d'une heure : 2 bon, 1 limite, 0 non
 const run=(hs,min)=>{let best=[],c=[];for(const h of hs){if(h.r>=min&&!h.past&&(!c.length||h.h===c.at(-1).h+1))c.push(h);else c=h.r>=min&&!h.past?[h]:[];if(c.length>best.length)best=[...c]}return best.length>=cfg.dur?best:null};
 const avg=(a,k)=>a.reduce((s,x)=>s+x[k],0)/a.length;
 const mdir=a=>{const t=k=>a.reduce((s,x)=>s+Math[k](x.d*Math.PI/180),0);return(Math.atan2(t('sin'),t('cos'))*180/Math.PI+360)%360};
-const top=a=>{const n={};a.forEach(h=>h.why.forEach(w=>n[w]=(n[w]||0)+1));return Object.entries(n).sort((x,y)=>y[1]-x[1])[0]?.[0]};
-const wing=w=>{const t=1.2*cfg.kg/w,q=cfg.quiver.split(/[^\d.,]+|,\s+/).map(x=>+x.replace(',','.')).filter(x=>x>0&&x<12),l=q.length?q:[2.5,3,3.5,4,4.5,5,5.5,6,7];return l.reduce((a,b)=>Math.abs(b-t)<Math.abs(a-t)?b:a)};
+const top=a=>{const n={};a.forEach(h=>h.why.forEach(w=>n[w]=(n[w]||0)+1));return n['vent de terre']&&a.some(h=>h.r===1)?'vent de terre':Object.entries(n).sort((x,y)=>y[1]-x[1])[0]?.[0]};
+const wing=w=>{const t=1.2*cfg.kg/w,q=cfg.quiver.split(cfg.quiver.includes('.')?/[^\d.]+/:/[^\d,]+|,\s+/).map(x=>+x.replace(',','.')).filter(x=>x>0&&x<12),l=q.length?q:[2.5,3,3.5,4,4.5,5,5.5,6,7];return l.reduce((a,b)=>Math.abs(b-t)<Math.abs(a-t)?b:a)};
 const fr=n=>String(n).replace('.',','),n1=x=>x==null?'–':fr(x.toFixed(1)),cap=s=>s[0].toUpperCase()+s.slice(1);
 const span=w=>`${w[0].h} h – ${w.at(-1).h+1} h`;
 const arrow=(d,s=14)=>d==null?'–':`<svg width="${s}" height="${s}" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 13 2.5 2 7 4.5 11.5 2z" fill="currentColor" transform="rotate(${+d} 7 7)"/></svg>`;
